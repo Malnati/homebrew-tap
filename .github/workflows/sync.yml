@@ -1,0 +1,42 @@
+name: Sincronizar Private CLI
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: write
+
+concurrency: sync-private-cli
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Atualizar a fórmula da última release estável
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=Malnati/private-cli
+          file=Formula/private-cli.rb
+          tag=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version=${tag#v}
+          installed=$(awk -F'"' '/^  version / {print $2}' "$file")
+          if dpkg --compare-versions "$installed" ge "$version"; then exit 0; fi
+
+          gh release download "$tag" -R "$repo" -p private-cli.rb -D "$RUNNER_TEMP"
+          candidate="$RUNNER_TEMP/private-cli.rb"
+          sha=$(gh api "repos/$repo/commits/$tag" --jq .sha)
+          grep -Fx "  version \"$version\"" "$candidate"
+          grep -Fx "  url \"https://github.com/$repo/archive/$sha.tar.gz\"" "$candidate"
+          install -m 0644 "$candidate" "$file"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$file"
+          git commit -m "Atualizar private-cli para $tag"
+          git push origin HEAD:main

@@ -1,0 +1,28 @@
+name: Instalar pelo tap
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  brew:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_ANALYTICS: 1
+    steps:
+      - name: Instalar pelo tap público e validar os dois comandos
+        run: |
+          brew install malnati/tap/private-cli
+          brew test malnati/tap/private-cli
+          private --version
+          private-send --version
+          brew uninstall private-cli
