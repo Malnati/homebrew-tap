@@ -1,4 +1,4 @@
-# Homebrew do Malnati
+# homebrew-tap
 
 Instale o [Private CLI](https://github.com/Malnati/private-cli) no macOS com o [Homebrew](https://brew.sh/pt-br/). A fórmula inclui Python e suporte a QR Codes e funciona em Macs Apple Silicon e Intel.
 
