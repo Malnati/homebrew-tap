@@ -2,6 +2,8 @@ name: Instalar pelo tap
 on:
   push:
     branches: [main]
+  pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -19,7 +21,16 @@ jobs:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_ANALYTICS: 1
     steps:
-      - name: Instalar pelo tap público e validar os dois comandos
+      - uses: actions/checkout@v6
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+      - name: Usar a fórmula proposta no pull request
+        if: github.event_name == 'pull_request'
+        run: |
+          brew tap malnati/tap
+          cp Formula/private-cli.rb "$(brew --repository malnati/tap)/Formula/private-cli.rb"
+      - name: Instalar pelo tap e validar os dois comandos
         run: |
           brew install malnati/tap/private-cli
           brew test malnati/tap/private-cli
